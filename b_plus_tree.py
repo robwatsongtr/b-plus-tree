@@ -1,3 +1,6 @@
+from bisect import bisect_right
+from bisect import bisect_left
+
 
 class LeafNode:
     def __init__(self, keys=None, values=None, next=None):
@@ -14,15 +17,58 @@ class InternalNode:
         self.children = children if children is not None else []
 
 
-
 class BPlusTree:
     def __init__(self, order):
         self.root = None
-        self.order = order # order is max branching. key capacity is + 1 greater 
+
+        # order is the max number of children an internal node can have (branching factor)
+        # Key capacity is order - 1 in every node
+        # N children only need N-1 'dividers' between them.                                                                                  
+        self.order = order 
+
+    # this is the canonical bisect lookup pattern 
+    def find(self, key):
+        if self.root is None:
+            raise KeyError(key)
+
+        curr = self.root
+
+        # descend to leaf. bisect right to get the correct bucket or child node 
+        while isinstance(curr, InternalNode):
+            idx = bisect_right(curr.keys, key)
+            curr = curr.children[idx]
+
+        # now in leaf. We use bisect left to match the key index
+        idx = bisect_left(curr.keys, key)
+
+        # guard for out of range or key not matching 
+        if idx >= len(curr.keys) or curr.keys[idx] != key:
+            raise KeyError(key)
+
+        return curr.values[idx]
+
+    def find_recur(self, key):
+        if self.root is None:
+            raise KeyError(key)
+  
+        def __find(node):
+            # base case we have arrived at a leaf 
+            if not isinstance(node, InternalNode):
+                idx = bisect_left(node.keys, key)
+                if idx >= len(node.keys) or node.keys[idx] != key:
+                    raise KeyError(key)
+                return node.values[idx]
+
+            idx = bisect_right(node.keys, key)
+
+            return __find(node.children[idx])
+
+        return __find(self.root)
 
 
 if __name__ == "__main__":
-    # hand build a tree:
+    # hand build a one level tree to test find --------------------------------: 
+
     r"""
     
     the keys of the tree:
@@ -31,7 +77,6 @@ if __name__ == "__main__":
                 /    |     \
         13 21 40    64 70   77 96 98
 
-    
     """
     
     leaf3 = LeafNode(keys=[77, 96, 98], values=['F','G','H'], next=None)
@@ -41,3 +86,20 @@ if __name__ == "__main__":
 
     bptree = BPlusTree(order=5)
     bptree.root = root 
+
+    print(f'find key 21: {bptree.find(21)}')
+    print(f'find key 64: {bptree.find(64)}')
+    print(f'find key 77: {bptree.find(77)}')
+    print(f'find key 98: {bptree.find(98)}')
+    
+    try:
+        print(f'find key 100: {bptree.find(100)}')
+    except KeyError as e:
+        print(f'key {e} not found ')
+
+    try:
+        print(f'find key 76: {bptree.find(76)}')
+    except KeyError as e:
+        print(f'key {e} not found ')
+
+    # --------------------------------------------------------------------------
