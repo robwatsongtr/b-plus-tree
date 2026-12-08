@@ -50,20 +50,41 @@ class BPlusTree:
     def find_recur(self, key):
         if self.root is None:
             raise KeyError(key)
-  
+
+        # reminder: gets the key via closure 
         def __find(node):
-            # base case we have arrived at a leaf 
             if not isinstance(node, InternalNode):
                 idx = bisect_left(node.keys, key)
+
                 if idx >= len(node.keys) or node.keys[idx] != key:
                     raise KeyError(key)
+                
                 return node.values[idx]
 
             idx = bisect_right(node.keys, key)
-
             return __find(node.children[idx])
 
         return __find(self.root)
+
+
+    # insert entry point ------------------------------------------------------
+    def insert(self, key, value):
+        pass
+
+        # recursive helper. Gets key and value via closure 
+        def _insert(node):
+            pass
+
+
+    # insert heper methods ---------------------------------------------------
+    def _split_leaf(self, leaf_node):
+        pass
+
+
+    def _split_internal(self, internal_node):
+        pass
+
+    
 
 
 if __name__ == "__main__":
